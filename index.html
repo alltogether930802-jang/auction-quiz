@@ -163,6 +163,13 @@
   .one .k{display:block;font-size:12px;font-weight:800;color:#a4813c;letter-spacing:.4px;margin-bottom:3px}
   .foot{margin:26px 0 0;text-align:center;font-size:12.5px;color:#a8a294;letter-spacing:.2px}
   .saved{margin:10px 0 0;text-align:center;font-size:13px;font-weight:600;color:var(--correct)}
+  .btn-kakao{background:#fee500;color:#191919}
+  .celebrate{margin:0 0 14px;padding:16px;border-radius:14px;text-align:center;background:#fff7d6;border:1.5px solid #f2d06b;font-size:19px;font-weight:800;color:#7a5b00;animation:pop .45s ease}
+  .celebrate small{display:block;margin-top:4px;font-size:14px;font-weight:700;color:#8a6d1f}
+  @keyframes pop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+  .confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
 
   @media (min-width:560px){
     .wrap{padding:34px 20px 64px}
@@ -367,6 +374,7 @@ const QUIZ_DATA = {
           '<input id="name" type="text" inputmode="text" autocomplete="name" maxlength="24" placeholder="예) 홍길동" value="' + saved + '">' +
         '</div>' +
         '<button class="btn btn-primary" id="start" style="margin-top:18px" disabled>시작하기</button>' +
+        '<button class="btn btn-kakao" id="shareQuiz" style="margin-top:10px">카톡방에 퀴즈 공유하기</button>' +
         '<p class="note">문제는 한 문항씩 나옵니다. 마지막에 점수와 함께 정답·해설, 오늘의 핵심 요약을 볼 수 있어요.</p>' +
       '</section>';
 
@@ -382,6 +390,7 @@ const QUIZ_DATA = {
       if (e.key === 'Enter' && input.value.trim()) { e.preventDefault(); start(); }
     });
     btn.addEventListener('click', start);
+    document.getElementById('shareQuiz').addEventListener('click', function () { shareQuiz(this); });
     sync();
     if (window.innerWidth >= 560) { try { input.focus(); } catch (e) {} }
   }
@@ -553,7 +562,13 @@ const QUIZ_DATA = {
 
     var sumHtml = QUizSummary();
 
+    var celebrate = '';
+    if (state.score === TOTAL) celebrate = '<div class="celebrate">🎉 빵빠레! 만점입니다! 🎉<small>전 문항 정답, 정말 대단해요!</small></div>';
+    else if (state.score >= TOTAL - 1) celebrate = '<div class="celebrate">🎊 거의 만점! 빵빠레! 🎊<small>한 문항만 해설로 확인하면 완벽해요.</small></div>';
+    else if (state.score >= Math.ceil(TOTAL / 2)) celebrate = '<div class="celebrate">👏 잘하셨어요!<small>절반 이상 맞히셨습니다.</small></div>';
+
     app.innerHTML =
+      celebrate +
       '<section class="card">' +
         '<div class="scorecard">' +
           '<div class="ring"><b>' + state.score + '</b><span>/ ' + TOTAL + '</span></div>' +
@@ -576,7 +591,8 @@ const QUIZ_DATA = {
         '<section class="card sum">' + sumHtml + '</section>' +
       '</div>' +
 
-      '<div class="btn-row" style="margin-top:20px">' +
+      '<button class="btn btn-kakao" id="shareResult" style="margin-top:20px">카톡방에 내 결과 공유하기</button>' +
+      '<div class="btn-row">' +
         '<button class="btn btn-ghost" id="again">다시 풀기</button>' +
         '<button class="btn btn-primary" id="copy">결과 복사</button>' +
       '</div>';
@@ -588,6 +604,8 @@ const QUIZ_DATA = {
       render();
     });
     document.getElementById('copy').addEventListener('click', copyResult);
+    document.getElementById('shareResult').addEventListener('click', function () { shareResult(this); });
+    if (state.score >= TOTAL - 1) celebrateResult(state.score === TOTAL);
   }
 
   function QUizSummary() {
@@ -605,6 +623,89 @@ const QUIZ_DATA = {
       }
     }
     return out;
+  }
+
+
+  function quizUrl() {
+    return window.location.href.split('#')[0].split('?')[0];
+  }
+  function shareText(title, text, btn) {
+    var url = quizUrl();
+    function copied() {
+      if (!btn) return;
+      var old = btn.textContent;
+      btn.textContent = '공유 문구가 복사됐어요. 카톡방에 붙여넣으세요';
+      setTimeout(function () { btn.textContent = old; }, 2600);
+    }
+    function copyFallback() {
+      var full = text + '\n' + url;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).then(copied, function () { window.prompt('아래 내용을 복사해 카톡방에 붙여넣으세요', full); });
+      } else {
+        window.prompt('아래 내용을 복사해 카톡방에 붙여넣으세요', full);
+      }
+    }
+    if (navigator.share) {
+      navigator.share({ title: title, text: text, url: url }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') copyFallback();
+      });
+    } else {
+      copyFallback();
+    }
+  }
+  function shareQuiz(btn) {
+    shareText(QUIZ_DATA.title,
+      '📚 ' + QUIZ_DATA.title + '\n' + QUIZ_DATA.subtitle + ' (' + TOTAL + '문항)\n이름을 넣고 풀어보세요. 제출하면 점수와 해설이 바로 나와요!',
+      btn);
+  }
+  function shareResult(btn) {
+    var medal = state.score === TOTAL ? '🎉 만점! ' : '';
+    shareText(QUIZ_DATA.title,
+      medal + '📚 ' + QUIZ_DATA.title + ' · ' + QUIZ_DATA.subtitle + '\n' +
+      state.name + '님 ' + state.score + '/' + TOTAL + '점!\n여러분도 풀어보세요.',
+      btn);
+  }
+  function fanfare(big) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var notes = big ? [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+      notes.forEach(function (freq, i) {
+        var t = ctx.currentTime + i * 0.16;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + (i === notes.length - 1 ? 0.65 : 0.22));
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.7);
+      });
+    } catch (e) {}
+  }
+  function confetti(big) {
+    var box = document.createElement('div');
+    box.className = 'confetti';
+    var colors = ['#2f6b57', '#f2c94c', '#eb5757', '#2d9cdb', '#bb6bd9', '#f2994a'];
+    var count = big ? 90 : 45;
+    for (var i = 0; i < count; i++) {
+      var piece = document.createElement('i');
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+      piece.style.animationDelay = (Math.random() * 0.5) + 's';
+      piece.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+      box.appendChild(piece);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 5000);
+  }
+  function celebrateResult(big) {
+    fanfare(big);
+    confetti(big);
+    try { if (navigator.vibrate) navigator.vibrate(big ? [120, 60, 120, 60, 220] : [100, 50, 150]); } catch (e) {}
   }
 
   function copyResult() {
