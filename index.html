@@ -188,11 +188,17 @@
 
 <script>
 /* ==================================================================
-   1) 설정 — 구글 시트(Apps Script) 연동 주소
-      비어 있으면(false) 응답 전송 없이 채점·해설만 표시합니다.
-      예: const SCRIPT_URL = "https://script.google.com/macros/s/AKfy.../exec";
+   1) 설정 — 응답 기록용 구글 설문지 주소
+      제출하면 이름·점수·답이 설문지 응답으로 기록됩니다.
    ================================================================== */
-const SCRIPT_URL = "";
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScY-B60BQzibKMihOkpihd2lRgNfmCnECxJSw2k2QaRXwRhaA/formResponse";
+const FORM_ENTRY = {
+  name: "entry.830124766",
+  score: "entry.1961743941",
+  total: "entry.1801547216",
+  title: "entry.1839201057",
+  answers: "entry.177325377"
+};
 
 /* ==================================================================
    2) 문제 데이터 — 새 문제가 나오면 이 블록(QUIZ_DATA)만 통째로 교체
@@ -509,7 +515,7 @@ const QUIZ_DATA = {
     state.score = score;
     state.payload = payload;
 
-    if (SCRIPT_URL) send(payload);
+    send(payload);
 
     state.step = 'result';
     render();
@@ -517,12 +523,16 @@ const QUIZ_DATA = {
 
   function send(payload) {
     try {
-      fetch(SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
-      });
+      var answersText = payload.answers.map(function (a) {
+        return 'Q' + a.no + ':' + (a.correct ? 'O' : 'X') + '(' + a.selected + '/' + a.answer + ')';
+      }).join(' ');
+      var body = new URLSearchParams();
+      body.append(FORM_ENTRY.name, payload.name);
+      body.append(FORM_ENTRY.score, String(payload.score));
+      body.append(FORM_ENTRY.total, String(payload.total));
+      body.append(FORM_ENTRY.title, payload.quizTitle + ' · ' + QUIZ_DATA.subtitle);
+      body.append(FORM_ENTRY.answers, answersText);
+      fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body: body });
     } catch (e) {
       try { console.warn('submit failed', e); } catch (e2) {}
     }
@@ -577,9 +587,7 @@ const QUIZ_DATA = {
             '<p>' + esc(comment(state.score)) + '</p>' +
           '</div>' +
         '</div>' +
-        (SCRIPT_URL
-          ? '<p class="saved">응답이 저장되었습니다. 감사합니다.</p>'
-          : '') +
+        '<p class="saved">응답이 저장되었습니다. 감사합니다.</p>' +
       '</section>' +
 
       '<div class="sec">' +
