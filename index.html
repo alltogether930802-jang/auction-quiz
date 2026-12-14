@@ -36,7 +36,7 @@
     -webkit-text-size-adjust:100%;
     text-size-adjust:100%;
     word-break:keep-all;
-    overflow-wrap:anywhere;
+    overflow-wrap:break-word;
   }
   .wrap{max-width:680px;margin:0 auto;padding:22px 16px 56px}
   .card{
@@ -600,7 +600,7 @@ const QUIZ_DATA = {
       } else if (b.type === 'sub') {
         out += '<div class="sub"><span class="k">' + esc(b.k) + '</span><p>' + esc(b.v) + '</p></div>';
       } else if (b.type === 'one') {
-        var t = esc(b.text).replace(/^📝\s*/, '');
+        var t = esc(b.text).replace(/^📝\s*오늘의\s*한\s*줄\s*정리\s*:\s*/, '').replace(/^📝\s*/, '');
         out += '<div class="one"><span class="k">📝 오늘의 한 줄 정리</span>' + t + '</div>';
       }
     }
