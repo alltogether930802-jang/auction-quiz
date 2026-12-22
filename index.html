@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ee">
 <title>동행경매스터디 · 오늘의 경매 퀴즈</title>
-<meta name="description" content="동행경매스터디 오늘의 경매 퀴즈 · 대리입찰·인감증명서 제출 및 입찰표 작성 유의사항 핵심 4문항">
+<meta name="description" content="동행경매스터디 오늘의 경매 퀴즈 · 12월 22일 · 대리입찰·인감증명서 제출 및 입찰표 작성 유의사항 핵심 4문항">
 <meta property="og:type" content="website">
 <meta property="og:title" content="동행경매스터디 · 오늘의 경매 퀴즈">
-<meta property="og:description" content="대리입찰·인감증명서 제출 및 입찰표 작성 유의사항 핵심 4문항">
+<meta property="og:description" content="12월 22일 · 대리입찰·인감증명서 제출 및 입찰표 작성 유의사항 핵심 4문항">
 <meta name="format-detection" content="telephone=no">
 <style>
   :root{
@@ -203,10 +203,12 @@ const FORM_ENTRY = {
 /* ==================================================================
    2) 문제 데이터 — 새 문제가 나오면 이 블록(QUIZ_DATA)만 통째로 교체
       · answer 는 정답 번호(1부터 시작: ①=1, ②=2, ③=3)
+      · date 는 퀴즈 날짜(예: "12월 22일") — 부제목 앞에 자동으로 붙는다
       · summary 는 결과 화면 맨 아래 "오늘의 핵심 요약"
    ================================================================== */
 const QUIZ_DATA = {
   "title": "동행경매스터디 · 오늘의 경매 퀴즈",
+  "date": "12월 22일",
   "subtitle": "대리입찰·인감증명서 제출 및 입찰표 작성 유의사항 핵심 4문항",
   "questions": [
     {
@@ -330,6 +332,9 @@ const QUIZ_DATA = {
 
   var QS = QUIZ_DATA.questions;
   var TOTAL = QS.length;
+  function quizSubtitle() {
+    return (QUIZ_DATA.date ? QUIZ_DATA.date + ' · ' : '') + QUIZ_DATA.subtitle;
+  }
 
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -361,7 +366,7 @@ const QUIZ_DATA = {
       '<section class="card">' +
         '<span class="chip">동행경매스터디</span>' +
         '<h1>동행경매스터디<span class="dot"> · </span>오늘의 경매 퀴즈</h1>' +
-        '<p class="sub">' + esc(QUIZ_DATA.subtitle) + '</p>' +
+        '<p class="sub">' + esc(quizSubtitle()) + '</p>' +
         '<div class="meta"><span>' + TOTAL + '문항</span><span>초급~중급</span><span>약 3분</span></div>' +
         '<div class="field">' +
           '<label for="name">성함 또는 카톡 닉네임 <em>필수</em></label>' +
@@ -518,7 +523,7 @@ const QUIZ_DATA = {
       body.append(FORM_ENTRY.name, payload.name);
       body.append(FORM_ENTRY.score, String(payload.score));
       body.append(FORM_ENTRY.total, String(payload.total));
-      body.append(FORM_ENTRY.title, payload.quizTitle + ' · ' + QUIZ_DATA.subtitle);
+      body.append(FORM_ENTRY.title, payload.quizTitle + ' · ' + quizSubtitle());
       body.append(FORM_ENTRY.answers, answersText);
       fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body: body });
     } catch (e) {
@@ -651,13 +656,13 @@ const QUIZ_DATA = {
   }
   function shareQuiz(btn) {
     shareText(QUIZ_DATA.title,
-      '📚 ' + QUIZ_DATA.title + '\n' + QUIZ_DATA.subtitle + ' (' + TOTAL + '문항)\n이름을 넣고 풀어보세요. 제출하면 점수와 해설이 바로 나와요!',
+      '📚 ' + QUIZ_DATA.title + '\n' + quizSubtitle() + ' (' + TOTAL + '문항)\n이름을 넣고 풀어보세요. 제출하면 점수와 해설이 바로 나와요!',
       btn);
   }
   function shareResult(btn) {
     var medal = state.score === TOTAL ? '🎉 만점! ' : '';
     shareText(QUIZ_DATA.title,
-      medal + '📚 ' + QUIZ_DATA.title + ' · ' + QUIZ_DATA.subtitle + '\n' +
+      medal + '📚 ' + QUIZ_DATA.title + ' · ' + quizSubtitle() + '\n' +
       state.name + '님 ' + state.score + '/' + TOTAL + '점!\n여러분도 풀어보세요.',
       btn);
   }
@@ -707,7 +712,7 @@ const QUIZ_DATA = {
   function copyResult() {
     var lines = [];
     lines.push(QUIZ_DATA.title);
-    lines.push(QUIZ_DATA.subtitle);
+    lines.push(quizSubtitle());
     lines.push(state.name + ' · ' + state.score + '/' + TOTAL);
     lines.push('');
     QS.forEach(function (q, i) {
